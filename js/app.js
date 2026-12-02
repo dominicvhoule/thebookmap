@@ -1468,6 +1468,8 @@ function renderConfirm(){
     <button type="button" class="linkbtn" id="c-move">${placed ? "Pin in the wrong place? Move it" : "Place pin on the map"}</button>
     <div><div class="field" style="margin-bottom:2px">Your rating</div><div class="rate" id="c-rate"></div></div>
     <label class="field" for="c-date">Finished on<input type="date" id="c-date" value="${esc(f.read)}"></label>
+    ${me && sb && !have ? `<label class="field" for="c-rev"><span>Your review <span class="opt">(optional)</span></span>
+      <textarea id="c-rev" maxlength="5000" rows="3" placeholder="What did you think? Readers will see it on the book's card with your name and stars.">${esc(f.review || "")}</textarea></label>` : ""}
     ${have ? '<p class="ok">This book is already on your map.</p>' : ""}
     <div class="cta"><button class="btn gold" id="c-pin" ${placed && !have ? "" : "disabled"}>Add to my map</button><button class="btn ghost" id="c-back">Back</button></div>
   </div>`;
@@ -1479,12 +1481,22 @@ function renderConfirm(){
   });
   $("#c-back").onclick = ()=>{ draft = null; preview = null; el.hidden = true; renderPins(); $("#lq").focus(); };
   $("#c-date").onchange = e=>draft.read = e.target.value;
+  const rev = $("#c-rev"); if(rev) rev.oninput = e=>draft.review = e.target.value;
   $("#c-pin").onclick = async ()=>{
     const f = Object.assign({}, draft); if(draftRating) f.r = draftRating;
+    const review = String(f.review || "").trim(); delete f.review;
     $("#c-pin").disabled = true;
     try{
       await Store.add([f]); await reloadMine(); warmSummaries([f]);
-      draft = null; preview = null; toast("Pinned " + f.t);
+      draft = null; preview = null;
+      // The review goes in with the book: same table and rules as writing one on the book's card.
+      let reviewed = false;
+      if(review && me && sb){
+        const {error} = await sb.from("book_reviews").upsert({user_id:me.id, book_key:MM.bookKey(f), body:review.slice(0, 5000), updated_at:new Date().toISOString()}, {onConflict:"user_id,book_key"});
+        reviewed = !error;
+        if(error) toast(`Pinned ${f.t}, but the review didn't save. You can add it from the book's card.`);
+      }
+      if(!review || reviewed) toast(reviewed ? `Pinned ${f.t} with your review` : "Pinned " + f.t);
       location.hash = "#/";
       setTimeout(()=>{ const g = myBooks.find(x=>MM.bookKey(x)===MM.bookKey(f)); if(g) openBook(g, true); }, 700);
     }catch(e){ $("#c-pin").disabled = false; toast(e.message && e.message.includes("storage") ? e.message : "Couldn't save it. Try again."); }

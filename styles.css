@@ -565,3 +565,7 @@ a{color:var(--pin);text-underline-offset:2px}
 #map.shelf-want .gpin:hover .b{background:var(--gold);color:var(--card)}
 .shelfnote{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:3;background:var(--card);border:1px solid var(--line);padding:7px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
 .shelfnote[hidden]{display:none}
+
+/* Log a book: optional review */
+#lc textarea#c-rev{display:block;width:100%;margin-top:4px;font:inherit;font-size:14.5px;line-height:1.45;padding:9px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical;min-height:72px;text-transform:none;letter-spacing:0}
+#lc .field .opt{font-weight:400;color:var(--muted);margin-left:4px;text-transform:none;letter-spacing:0}
